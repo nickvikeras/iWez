@@ -1,0 +1,30 @@
+[package]
+name = "iwez-mux"
+description = "WezTerm mux session core over any AsyncRead + AsyncWrite (DESIGN §4.3-§4.4, §4.7). No FFI, no SSH, no runtime singletons."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+iwez-proto.workspace = true
+codec.workspace = true
+# `SpawnTabDomain` for the §7.10 action PDUs; codec already depends on it.
+config.workspace = true
+mux.workspace = true
+termwiz.workspace = true
+wezterm-term.workspace = true
+varbincode.workspace = true
+zstd.workspace = true
+serde.workspace = true
+parking_lot.workspace = true
+tokio.workspace = true
+# Not used directly: keeps OpenSSL vendored in every build of the WezTerm tree, so building this
+# crate alone resolves features exactly as the combined build does (§4.2, direct-e2e.md G6).
+openssl.workspace = true
+
+[dev-dependencies]
+# `start_paused` tests of the session's write deadline.
+tokio = { workspace = true, features = ["test-util"] }

@@ -1,0 +1,15 @@
+SymbolsNerdFontMono-Regular.ttf
+
+Font: Symbols Nerd Font Mono (PostScript name SymbolsNFM)
+Version: 001.000; Nerd Fonts 3.3.0
+Copyright (c) 2016, Ryan McIntyre
+Project: Nerd Fonts, https://github.com/ryanoasis/nerd-fonts
+
+The file is the copy bundled with WezTerm (assets/fonts/ at revision b09b56c29,
+https://github.com/wezterm/wezterm). It includes the Pomicons glyphs
+(U+E000-U+E00A), which Nerd Fonts' license-audit.md lists under the SIL Open
+Font License, Version 1.1. The file is distributed with iWez unmodified,
+under the SIL Open Font License, Version 1.1; the license text is in
+LICENSE_OFL.txt next to this file. The glyphs come from the icon sets that
+Nerd Fonts collects; each set keeps its own copyright notice and license, as
+listed in the LICENSE file of the Nerd Fonts repository.

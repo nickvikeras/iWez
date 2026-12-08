@@ -1,0 +1,168 @@
+# XcodeGen spec for iWez (DESIGN §9 "Xcode settings"). `make project` generates ios/iWez.xcodeproj.
+name: iWez
+options:
+  bundleIdPrefix: dev.nickv
+  deploymentTarget:
+    iOS: "27.0"
+  createIntermediateGroups: true
+  xcodeVersion: "27.0"
+# Profile: Release optimizations for automated on-device measurements. Only its app target sets
+# IWEZ_AGENT_RUN, which lets run-scoped launch options (e.g. -iwez.skipAppLock) apply; Release
+# never sets it.
+configs:
+  Debug: debug
+  Release: release
+  Profile: release
+# Signing.xcconfig includes the gitignored Local.xcconfig when it exists, which sets
+# DEVELOPMENT_TEAM for device builds (copy Local.xcconfig.example); simulator builds need none.
+configFiles:
+  Debug: Signing.xcconfig
+  Release: Signing.xcconfig
+  Profile: Signing.xcconfig
+packages:
+  IWezRender:
+    path: Packages/IWezRender
+  IWezModel:
+    path: Packages/IWezModel
+  IWezInput:
+    path: Packages/IWezInput
+  IWezUI:
+    path: Packages/IWezUI
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
+    IPHONEOS_DEPLOYMENT_TARGET: "27.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    SUPPORTS_MACCATALYST: NO
+    SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
+    SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD: NO
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    DEAD_CODE_STRIPPING: YES
+    CODE_SIGN_STYLE: Automatic
+    # The Rust core ships only arm64 slices (aarch64-apple-ios, aarch64-apple-ios-sim).
+    "EXCLUDED_ARCHS[sdk=iphonesimulator*]": x86_64
+targets:
+  # The UniFFI-generated glue in its own static framework, compiled in Swift 5 mode: UniFFI 0.32.2's
+  # async foreign-trait helpers fail Swift 6 checking (DESIGN §4.8).
+  IWezCoreSwift:
+    type: framework.static
+    platform: iOS
+    sources:
+      - path: IWezCoreSwift/Generated/Sources
+    dependencies:
+      - framework: build/IWezCore.xcframework
+        embed: false
+    preBuildScripts:
+      - name: Rebuild the Rust core when its sources changed
+        # `make core-if-stale` runs `make core` only when Cargo.toml, Cargo.lock, crates/ or
+        # patches/ are newer than ios/build/core.stamp. It runs with a clean environment because
+        # Xcode's SDKROOT and deployment-target variables would leak into cargo's host builds.
+        # `make core` takes /tmp/iwez-build.lock through scripts/build-lock.sh, which skips the
+        # lock when this build already holds it: IWEZ_BUILD_LOCKED=1 (set by `make ios`/`make
+        # ios-device`, passed through here) or an ancestor `lockf … /tmp/iwez-build.lock
+        # xcodebuild …`.
+        script: |
+          set -euo pipefail
+          exec /usr/bin/env -i HOME="$HOME" USER="$USER" TMPDIR="${TMPDIR:-/tmp}" \
+            PATH="$HOME/.cargo/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
+            IWEZ_BUILD_LOCKED="${IWEZ_BUILD_LOCKED:-}" \
+            /usr/bin/make -C "$SRCROOT/.." core-if-stale
+        basedOnDependencyAnalysis: false
+    settings:
+      base:
+        SWIFT_VERSION: "5.0"
+        SWIFT_STRICT_CONCURRENCY: minimal
+        SWIFT_TREAT_WARNINGS_AS_ERRORS: NO
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+        PRODUCT_BUNDLE_IDENTIFIER: dev.nickv.iwez.coreswift
+        GENERATE_INFOPLIST_FILE: YES
+        SKIP_INSTALL: YES
+  iWez:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+    dependencies:
+      - target: IWezCoreSwift
+        embed: false
+      - framework: build/IWezCore.xcframework
+        embed: false
+      - package: IWezRender
+      - package: IWezModel
+      - package: IWezUI
+      - package: IWezInput
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: iWez
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSRequiresIPhoneOS: true
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: true
+        NSLocalNetworkUsageDescription: iWez connects over SSH to the WezTerm multiplexers of your hosts, including hosts on your local network.
+        NSFaceIDUsageDescription: iWez asks for Face ID to unlock the app.
+        CADisableMinimumFrameDurationOnPhone: true
+        UISupportedInterfaceOrientations~iphone:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+    # iCloud key-value storage for the host records (DESIGN §6.3).
+    entitlements:
+      path: App/iWez.entitlements
+      properties:
+        com.apple.developer.ubiquity-kvstore-identifier: $(TeamIdentifierPrefix)$(CFBundleIdentifier)
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.nickv.iwez
+        PRODUCT_NAME: iWez
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        # ios/App/Assets.xcassets; the icon is the WezTerm artwork (MIT, App/NOTICE-AppIcon.txt).
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        # The Rust staticlib needs libc++ (zstd, Lua and aws-lc C/C++ objects) and zlib.
+        OTHER_LDFLAGS: "-lc++ -lz"
+      configs:
+        Profile:
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: IWEZ_AGENT_RUN
+  # XCUITest target (DESIGN §12.2 on-device checks, automated): gesture measurements, VoiceOver
+  # reading of the visible rows and a soft-keyboard smoke test. scripts/ui-tests.sh runs it against
+  # throwaway muxes only and passes the seed and fixture panes in TEST_RUNNER_IWEZ_UI_CONFIG.
+  iWezUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: UITests
+    dependencies:
+      - target: iWez
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.nickv.iwez.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: iWez
+schemes:
+  iWez:
+    build:
+      targets:
+        iWez: all
+        iWezUITests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - iWezUITests
+    profile:
+      config: Profile
+    analyze:
+      config: Debug
+    archive:
+      config: Release

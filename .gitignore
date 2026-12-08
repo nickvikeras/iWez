@@ -1,0 +1,13 @@
+target/
+target-*/
+.build/
+build/
+/vendor
+xcuserdata/
+.DS_Store
+.swiftpm/
+/ios/*.xcodeproj/
+/ios/IWezCoreSwift/Generated/
+/results/
+/ios/Local.xcconfig
+/local.env

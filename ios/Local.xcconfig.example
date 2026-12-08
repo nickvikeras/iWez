@@ -1,0 +1,3 @@
+// Copy to ios/Local.xcconfig (gitignored) and set your Apple Developer team ID, which device
+// builds sign with (Xcode > Settings > Accounts, or the Membership page of developer.apple.com).
+DEVELOPMENT_TEAM = YOUR_TEAM_ID

@@ -1,0 +1,15 @@
+[package]
+name = "iwez-mux-host"
+description = "Host harness: runs iwez-mux over a unix socket; the contract-test driver (DESIGN §4.1, §12.1)."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+iwez-mux.workspace = true
+libc.workspace = true
+parking_lot.workspace = true
+tokio.workspace = true

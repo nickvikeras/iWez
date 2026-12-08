@@ -1,0 +1,31 @@
+[package]
+name = "iwez-core"
+description = "iOS staticlib: one tokio runtime, russh transports, MuxHost, UniFFI surface (DESIGN §4.1, §4.5-§4.6, §4.8)."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+crate-type = ["staticlib", "lib"]
+name = "iwez_core"
+
+[[bin]]
+# macOS harness: drives the FFI-facing MuxHost / test_connection with a p256 software signer.
+name = "iwez-core-cli"
+path = "src/bin/iwez-core-cli.rs"
+
+[dependencies]
+anyhow.workspace = true
+async-trait.workspace = true
+iwez-mux.workspace = true
+iwez-proto.workspace = true
+libc.workspace = true
+parking_lot.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+russh.workspace = true
+ssh-key.workspace = true
+p256.workspace = true
+uniffi.workspace = true

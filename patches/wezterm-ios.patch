@@ -1,0 +1,13 @@
+diff --git a/config/src/config.rs b/config/src/config.rs
+index f92aade56..965301b6d 100644
+--- a/config/src/config.rs
++++ b/config/src/config.rs
+@@ -987,7 +987,7 @@ impl Config {
+             }
+         }
+ 
+-        #[cfg(all(unix, not(target_os = "macos")))]
++        #[cfg(all(unix, not(target_vendor = "apple")))]
+         {
+             use nix::sys::resource::{getrlimit, rlim_t, setrlimit, Resource};
+             use std::convert::TryInto;

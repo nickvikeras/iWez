@@ -1,0 +1,11 @@
+[package]
+name = "uniffi-bindgen"
+description = "Host-only UniFFI Swift bindgen (library mode). Built with its own CARGO_TARGET_DIR (DESIGN §4.1)."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+uniffi = { workspace = true, features = ["cli"] }

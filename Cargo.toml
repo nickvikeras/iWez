@@ -1,0 +1,67 @@
+# iWez Rust workspace (DESIGN §4.1, §9).
+#
+# Build rules (§4.1, direct-e2e.md G6):
+# - iwez-proto, iwez-mux, iwez-core and iwez-mux-host build in ONE cargo invocation per target
+#   (scripts/build-rust.sh); separate invocations unify features differently and rebuild the
+#   whole WezTerm tree.
+# - uniffi-bindgen builds separately, with its own CARGO_TARGET_DIR, so `uniffi/cli` never
+#   unifies into the core.
+# Shared dependencies are declared once below with one feature set, so a per-crate
+# `cargo check -p <crate>` resolves them the same way as the combined build.
+[workspace]
+resolver = "2"
+members = [
+    "crates/iwez-proto",
+    "crates/iwez-mux",
+    "crates/iwez-mux-host",
+    "crates/iwez-core",
+    "crates/uniffi-bindgen",
+]
+exclude = ["vendor"]
+
+[workspace.package]
+edition = "2021"
+license = "MIT"
+publish = false
+repository = "https://github.com/nickvikeras/iWez"
+version = "0.1.0"
+
+[workspace.dependencies]
+anyhow = "1.0"
+async-trait = "0.1"
+flate2 = "1"
+libc = "0.2"
+parking_lot = "0.12"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+thiserror = "2"
+tokio = { version = "1", features = ["rt", "rt-multi-thread", "net", "time", "sync", "macros", "io-util", "signal"] }
+# §4.2: the server's serde-relevant versions (Cargo.lock keeps varbincode 0.1.0 / zstd 0.11.2).
+varbincode = "0.1"
+zstd = "0.11"
+# §4.2: `async_ossl` vendors OpenSSL only on macOS, Windows and musl; iOS has no system OpenSSL.
+openssl = { version = "0.10", features = ["vendored"] }
+# §4.2 pins: russh with its prerelease ssh-key, and the p256 that ssh-key tracks.
+russh = { version = "=0.63.3", default-features = false, features = ["aws-lc-rs"] }
+ssh-key = { version = "=0.7.0-rc.11", default-features = false }
+p256 = { version = "0.14", features = ["ecdsa"] }
+uniffi = "=0.32.2"
+
+# WezTerm crates at nickvikeras/wezterm b8f0d52ef + patches/wezterm-ios.patch (scripts/fetch-wezterm.sh).
+codec = { path = "vendor/wezterm/codec" }
+config = { path = "vendor/wezterm/config" }
+mux = { path = "vendor/wezterm/mux" }
+termwiz = { path = "vendor/wezterm/termwiz" }
+wezterm-term = { path = "vendor/wezterm/term", features = ["use_serde"] }
+
+iwez-proto = { path = "crates/iwez-proto" }
+iwez-mux = { path = "crates/iwez-mux" }
+
+[profile.release]
+lto = "thin"
+codegen-units = 4
+debug = "line-tables-only"
+
+[patch.crates-io]
+# termios 0.3.3 has no target_os = "ios" module; iOS uses the Darwin definitions (§4.2).
+termios = { path = "patches/termios" }

@@ -1,0 +1,4 @@
+// Base configuration of every build configuration (project.yml `configFiles`). Device builds
+// need a signing team: copy Local.xcconfig.example to Local.xcconfig (gitignored) and set
+// DEVELOPMENT_TEAM there. Without Local.xcconfig, simulator builds still work.
+#include? "Local.xcconfig"
